@@ -1,0 +1,30 @@
+# BASE_IMAGE: <account>.dkr.ecr.<region>.amazonaws.com/smileinspector:<tag>, pushed by SI CI
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# no GPU in Lambda: software GL; nss_wrapper: see bootstrap.sh
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libgl1-mesa-dri libnss-wrapper python3 python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV PATH=/opt/venv/bin:$PATH
+RUN python3 -m venv /opt/venv
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+
+# SI takes its home from getpwuid(), not $HOME, and /root is read-only in Lambda
+RUN sed -i 's#:/root:#:/tmp:#' /etc/passwd
+
+WORKDIR /var/task
+COPY app/ /var/task/app/
+COPY handler.py bootstrap.sh /var/task/
+RUN chmod +x /var/task/bootstrap.sh
+
+ENV SI_BINARY=/app/bin/SmileInspector \
+    WORK_DIR=/tmp \
+    PYTHONPATH=/var/task
+
+ENTRYPOINT ["/var/task/bootstrap.sh"]
+CMD ["handler.handler"]
