@@ -128,3 +128,7 @@ docker build --build-arg BASE_IMAGE=smileinspector:local -t cloud-smileinspector
 ```
 
 Tests of the wrapper: `cd si-lambda && pip install boto3 pytest && pytest tests -q`.
+
+# License
+
+The source code in this repository is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`). The full text is in [LICENSE](LICENSE).
