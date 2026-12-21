@@ -40,7 +40,8 @@ def prepare_model(event, work: Path):
     if not event.get("case_id"):
         raise ValueError("The job has no case")
     scans = scans_in_case(event.get("input_files") or [])
-    task_path = si.write_task(work, event["case_id"], scans, event.get("metadata"))
+    stop_after = event.get("stop_after") or si.STOP_AFTER
+    task_path = si.write_task(work, event["case_id"], scans, event.get("metadata"), stop_after, event.get("steps"))
     report_path = work / si.OUTPUT_JSON
 
     try:

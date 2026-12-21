@@ -14,6 +14,8 @@ OUTPUT_JSON = "output.json"
 # the scenario, and what makes it the matching service: up to the teeth matching, the result saved to the case
 SCENARIO = "fast-forward"
 STOP_AFTER = "MatchTeeth"
+# the steps a run takes, in their order; the case is built as Orthodontical
+ENABLED_STEPS = "technical.Workflow.FastForward.Enabled.Orthodontical"
 
 # where SI sends the service token
 FORBIDDEN_CONFIG = "technical.WebServices"
@@ -43,7 +45,7 @@ def config_keys(value, prefix=""):
     return [key for name, inner in value.items() for key in config_keys(inner, f"{prefix}.{name}" if prefix else name)]
 
 
-def write_task(work: Path, case_id, scans, metadata):
+def write_task(work: Path, case_id, scans, metadata, stop_after=STOP_AFTER, steps=None):
     metadata = metadata or {}
     if not isinstance(metadata, dict):
         raise ValueError("metadata must be an object")
@@ -55,15 +57,19 @@ def write_task(work: Path, case_id, scans, metadata):
     if forbidden:
         raise ValueError(f"metadata.config may not set {', '.join(forbidden)}")
 
+    task_config = default_config()
+    if steps:
+        task_config[ENABLED_STEPS] = steps
+
     task = {
         "scenario": SCENARIO,
-        "stop_after": STOP_AFTER,
+        "stop_after": stop_after,
         "case_id": case_id,
         **{f"scan_{role}": path for role, path in scans.items()},
         "upload_result": True,
         "charge_export": False,
         "output_status": OUTPUT_JSON,
-        "config": default_config(),
+        "config": task_config,
         "metadata": metadata,
     }
     path = work / TASK_JSON

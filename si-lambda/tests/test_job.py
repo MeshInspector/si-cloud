@@ -85,6 +85,39 @@ def test_job_keeps_only_the_report_and_reports_completed(monkeypatch, tmp_path):
     assert calls["argv"][calls["argv"].index("--service-token") + 1] == "tok"
 
 
+def test_job_runs_up_to_the_step_it_names(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "WORK_DIR", tmp_path)
+    calls = {"uploads": {}}
+    fake_api(monkeypatch, calls)
+
+    def run(argv, report_path):
+        calls["task"] = json.loads(Path(argv[argv.index("--task") + 1]).read_text())
+        report_path.write_text(json.dumps({"status": "ok"}))
+
+    monkeypatch.setattr(si, "run", run)
+
+    assert job.run_job({**EVENT, "stop_after": "FinalPos"})["status"] == "Completed"
+    assert calls["task"]["stop_after"] == "FinalPos"
+    assert si.ENABLED_STEPS not in calls["task"]["config"]
+
+
+def test_job_runs_only_the_steps_it_names(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "WORK_DIR", tmp_path)
+    calls = {"uploads": {}}
+    fake_api(monkeypatch, calls)
+
+    def run(argv, report_path):
+        calls["task"] = json.loads(Path(argv[argv.index("--task") + 1]).read_text())
+        report_path.write_text(json.dumps({"status": "ok"}))
+
+    monkeypatch.setattr(si, "run", run)
+
+    steps = ["Segmentation", "MatchTeeth", "FinalPos"]
+    assert job.run_job({**EVENT, "stop_after": "FinalPos", "steps": steps})["status"] == "Completed"
+    assert calls["task"]["config"][si.ENABLED_STEPS] == steps
+    assert calls["task"]["config"]["technical.WebServices.Environment"] == config.SI_ENVIRONMENT
+
+
 def test_failed_report_becomes_a_failed_callback(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "WORK_DIR", tmp_path)
     monkeypatch.setattr(config, "SI_BINARY", tmp_path / "SI")

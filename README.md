@@ -33,6 +33,8 @@ and invokes the function with:
     { "role": "lower", "path": "model-preparation/<job_uid>/input/lower.stl", "download_url": "https://s3/..." }
   ],
   "service_token": "...",
+  "stop_after": "FinalPos",
+  "steps": ["Segmentation", "MatchTeeth", "FinalPos"],
   "metadata": { "caseName": "demo", "config": { "technical.GlobalOcclusalDirection": [0, 1, 0] } }
 }
 ```
@@ -59,11 +61,12 @@ theirs (transport fields in snake_case, case parameters in camelCase):
    search the case for them by name, so other files of the case - the inputs of earlier AI jobs among them - are
    never taken for scans.
 2. Run `SI --task /tmp/<run>/task.json --window-mode hide --service-token …` - the task names its
-   scenario: `fast-forward` up to `stop_after`, the result saved to the case (`upload_result`). Which steps it takes
-   is the account's `technical.Workflow.FastForward.Enabled`. SI locks the case, sets it IN_PROGRESS, runs
-   its AI steps as workflow-jobs-service jobs of that case, matches the teeth, saves the case to it
-   (`case_si_<case>.zip`, its preview), sets it DONE and unlocks it. `charge_export: false` leaves out the export
-   charge of the matching service: the job is charged once, by the service.
+   scenario: `fast-forward` up to `stop_after` - the job's, `MatchTeeth` when it names none - the result saved to
+   the case (`upload_result`). Which steps it takes is the job's `steps`, set in the task as
+   `technical.Workflow.FastForward.Enabled.Orthodontical`, or without them the account's list. SI locks the case,
+   sets it IN_PROGRESS, runs its AI steps as workflow-jobs-service jobs of that case, matches the teeth, saves the
+   case to it (`case_si_<case>.zip`, its preview), sets it DONE and unlocks it. `charge_export: false` leaves out
+   the export charge of the matching service: the job is charged once, by the service.
 3. Read `output.json`, SI's report, with the fields of DgmlService's: `status` (`ok` or `error`, with
    `error`), `task`, `caseName`, `unknown_fields`, and `case_id`, `output_url`. Anything but `ok`, or no report at all,
    is a failure.
