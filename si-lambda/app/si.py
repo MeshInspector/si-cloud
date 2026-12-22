@@ -22,7 +22,8 @@ FORBIDDEN_CONFIG = "technical.WebServices"
 
 EXIT_CODE_ERRORS = {2: "UnknownScenario", 3: "AuthorizationFailed", 4: "RunNotCompleted"}
 
-_MR_LOG_GLOB = "/tmp/MeshInspector/Logs/MRLog_*.txt"
+# the application logs to /tmp/MeshInspector, the console to /tmp/MeshLib
+_MR_LOG_GLOB = "/tmp/*/Logs/MRLog_*.txt"
 
 
 class RunFailed(Exception):
