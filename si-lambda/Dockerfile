@@ -1,6 +1,8 @@
-# BASE_IMAGE: <account>.dkr.ecr.<region>.amazonaws.com/smileinspector:<tag>, pushed by SI CI
+# BASE_IMAGE: <account>.dkr.ecr.<region>.amazonaws.com/smileinspector:<tag>, pushed by SI CI,
+# or smileinspector-console:<tag> with SI_BINARY=/app/bin/SmileInspectorConsole
 ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
+ARG SI_BINARY=/app/bin/SmileInspector
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -22,7 +24,7 @@ COPY app/ /var/task/app/
 COPY handler.py bootstrap.sh /var/task/
 RUN chmod +x /var/task/bootstrap.sh
 
-ENV SI_BINARY=/app/bin/SmileInspector \
+ENV SI_BINARY=${SI_BINARY} \
     WORK_DIR=/tmp \
     PYTHONPATH=/var/task
 
