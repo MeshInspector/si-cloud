@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-SI_BINARY = Path(os.environ.get("SI_BINARY", "/app/bin/SmileInspector"))
+SI_BINARY = Path(os.environ.get("SI_BINARY", "/app/bin/SmileInspectorConsole"))
 WORK_DIR = Path(os.environ.get("WORK_DIR", "/tmp"))
 INTERNAL_API_KEY_PARAM = os.environ.get("INTERNAL_API_KEY_PARAM", "/services/workflow-jobs-service/INTERNAL_API_KEY")
 AWS_REGION = os.environ.get("AWS_REGION", "us-east-1")

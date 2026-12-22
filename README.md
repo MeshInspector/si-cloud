@@ -111,7 +111,7 @@ disk. It is masked in the log line of the command.
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `SI_BINARY` | the executable: `SmileInspector` or `SmileInspectorConsole` decides the command | `/app/bin/SmileInspector`, a build arg of the image |
+| `SI_BINARY` | the executable: `SmileInspector` or `SmileInspectorConsole` decides the command | `/app/bin/SmileInspectorConsole`, a build arg of the image |
 | `SI_ENVIRONMENT` | `technical.WebServices.Environment`: `dev`, `qa`, `production` | `dev`, Terraform per env |
 | `INTERNAL_API_KEY_PARAM` | SSM `SecureString` with the shared key | `/services/workflow-jobs-service/INTERNAL_API_KEY` |
 | `RUN_TIMEOUT_SECONDS` | kills the subprocess | `840`, Terraform: timeout minus 60 |
@@ -121,18 +121,18 @@ disk. It is masked in the log line of the command.
 ## Building
 
 SI is not built here. Its own CI, *Build Ubuntu x64 and Docker image* with `PUSH_TO_ECR`, pushes
-`smileinspector:<tag>` to the ECR of each environment; the Lambda image is `si-lambda/Dockerfile` on top of it, so a
-change of the wrapper builds in minutes, and a new SI is a new tag. The console image `smileinspector-console:<tag>`
-makes the same Lambda with `--build-arg SI_BINARY=/app/bin/SmileInspectorConsole`.
+`smileinspector-console:<tag>` to the ECR of each environment; the Lambda image is `si-lambda/Dockerfile` on top of it,
+so a change of the wrapper builds in minutes, and a new SI is a new tag. The full image `smileinspector:<tag>` makes
+the same Lambda with `--build-arg SI_BINARY=/app/bin/SmileInspector`.
 
 Locally, with a SI image at hand (pulled from ECR, or built from the SI repository with
-`docker build -f linux/docker/Dockerfile --target full -t smileinspector:local .` after its Linux build):
+`docker build -f linux/docker/Dockerfile --target console -t smileinspector-console:local .` after its Linux build):
 
 ```bash
-docker build --build-arg BASE_IMAGE=smileinspector:local -t cloud-smileinspector si-lambda
-# or, from --target console:
-docker build --build-arg BASE_IMAGE=smileinspector-console:local \
-  --build-arg SI_BINARY=/app/bin/SmileInspectorConsole -t cloud-smileinspector-console si-lambda
+docker build --build-arg BASE_IMAGE=smileinspector-console:local -t cloud-smileinspector-console si-lambda
+# or, from --target full:
+docker build --build-arg BASE_IMAGE=smileinspector:local \
+  --build-arg SI_BINARY=/app/bin/SmileInspector -t cloud-smileinspector si-lambda
 ```
 
 Tests of the wrapper: `cd si-lambda && pip install boto3 pytest && pytest tests -q`.

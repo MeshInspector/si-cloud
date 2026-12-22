@@ -1,8 +1,8 @@
-# BASE_IMAGE: <account>.dkr.ecr.<region>.amazonaws.com/smileinspector:<tag>, pushed by SI CI,
-# or smileinspector-console:<tag> with SI_BINARY=/app/bin/SmileInspectorConsole
+# BASE_IMAGE: <account>.dkr.ecr.<region>.amazonaws.com/smileinspector-console:<tag>, pushed by SI CI,
+# or smileinspector:<tag> with SI_BINARY=/app/bin/SmileInspector
 ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
-ARG SI_BINARY=/app/bin/SmileInspector
+ARG SI_BINARY=/app/bin/SmileInspectorConsole
 
 ENV DEBIAN_FRONTEND=noninteractive
 
