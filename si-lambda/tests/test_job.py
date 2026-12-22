@@ -39,6 +39,23 @@ def test_metadata_cannot_redirect_the_token(tmp_path, metadata):
         si.write_task(tmp_path, "1", SCANS, metadata)
 
 
+def test_application_runs_under_xvfb_with_a_hidden_window(monkeypatch):
+    binary = Path("/app/bin/SmileInspector")
+    monkeypatch.setattr(config, "SI_BINARY", binary)
+    argv = si.build_argv("/tmp/task.json", "tok")
+    assert argv[0] == "xvfb-run"
+    assert argv[argv.index(str(binary)) :] == [
+        str(binary), "--task", "/tmp/task.json", "--window-mode", "hide", "--service-token", "tok"
+    ]
+
+
+def test_console_runs_alone_with_info_log(monkeypatch):
+    binary = Path("/app/bin/SmileInspectorConsole")
+    monkeypatch.setattr(config, "SI_BINARY", binary)
+    argv = si.build_argv("/tmp/task.json", "tok")
+    assert argv == [str(binary), "--task", "/tmp/task.json", "--log-level", "info", "--service-token", "tok"]
+
+
 def test_token_stays_out_of_the_log_line():
     argv = si.build_argv("/tmp/task.json", "secret")
     assert "--run" not in argv

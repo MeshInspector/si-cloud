@@ -22,7 +22,8 @@ FORBIDDEN_CONFIG = "technical.WebServices"
 
 EXIT_CODE_ERRORS = {2: "UnknownScenario", 3: "AuthorizationFailed", 4: "RunNotCompleted"}
 
-_MR_LOG_GLOB = "/tmp/MeshInspector/Logs/MRLog_*.txt"
+# the application logs to /tmp/MeshInspector, the console to /tmp/MeshLib
+_MR_LOG_GLOB = "/tmp/*/Logs/MRLog_*.txt"
 
 
 class RunFailed(Exception):
@@ -79,10 +80,15 @@ def write_task(work: Path, case_id, scans, metadata, stop_after=STOP_AFTER, step
 
 # a display of its own for each run, as the image of SI runs it
 XVFB_RUN = ["xvfb-run", "--auto-servernum", "--server-args=-screen 0 1280x1024x24 -nolisten tcp"]
+CONSOLE = "SmileInspectorConsole"
 
 
 def build_argv(task_path, service_token):
-    argv = XVFB_RUN + [str(config.SI_BINARY), "--task", str(task_path), "--window-mode", "hide"]
+    if config.SI_BINARY.name == CONSOLE:
+        # no display and no window; its default level is warn, which hides the steps of a run
+        argv = [str(config.SI_BINARY), "--task", str(task_path), "--log-level", "info"]
+    else:
+        argv = XVFB_RUN + [str(config.SI_BINARY), "--task", str(task_path), "--window-mode", "hide"]
     if service_token:
         argv += ["--service-token", service_token]
     return argv

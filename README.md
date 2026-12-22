@@ -60,7 +60,8 @@ theirs (transport fields in snake_case, case parameters in camelCase):
    The scans are the job's inputs, by their paths in the case: SI downloads them itself and does not
    search the case for them by name, so other files of the case - the inputs of earlier AI jobs among them - are
    never taken for scans.
-2. Run `SI --task /tmp/<run>/task.json --window-mode hide --service-token …` - the task names its
+2. Run `SI --task /tmp/<run>/task.json --window-mode hide --service-token …` under `xvfb-run`, or the console
+   `SmileInspectorConsole --task … --log-level info --service-token …`, with no display - the task names its
    scenario: `fast-forward` up to `stop_after` - the job's, `MatchTeeth` when it names none - the result saved to
    the case (`upload_result`). Which steps it takes is the job's `steps`, set in the task as
    `technical.Workflow.FastForward.Enabled.Orthodontical`, or without them the account's list. SI locks the case,
@@ -110,7 +111,7 @@ disk. It is masked in the log line of the command.
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `SI_BINARY` | the executable | `/app/bin/SmileInspector` |
+| `SI_BINARY` | the executable: `SmileInspector` or `SmileInspectorConsole` decides the command | `/app/bin/SmileInspectorConsole`, a build arg of the image |
 | `SI_ENVIRONMENT` | `technical.WebServices.Environment`: `dev`, `qa`, `production` | `dev`, Terraform per env |
 | `INTERNAL_API_KEY_PARAM` | SSM `SecureString` with the shared key | `/services/workflow-jobs-service/INTERNAL_API_KEY` |
 | `RUN_TIMEOUT_SECONDS` | kills the subprocess | `840`, Terraform: timeout minus 60 |
@@ -120,14 +121,18 @@ disk. It is masked in the log line of the command.
 ## Building
 
 SI is not built here. Its own CI, *Build Ubuntu x64 and Docker image* with `PUSH_TO_ECR`, pushes
-`smileinspector:<tag>` to the ECR of each environment; the Lambda image is `si-lambda/Dockerfile` on top of it, so a
-change of the wrapper builds in minutes, and a new SI is a new tag.
+`smileinspector-console:<tag>` to the ECR of each environment; the Lambda image is `si-lambda/Dockerfile` on top of it,
+so a change of the wrapper builds in minutes, and a new SI is a new tag. The full image `smileinspector:<tag>` makes
+the same Lambda with `--build-arg SI_BINARY=/app/bin/SmileInspector`.
 
 Locally, with a SI image at hand (pulled from ECR, or built from the SI repository with
-`docker build -f linux/docker/Dockerfile --target full -t smileinspector:local .` after its Linux build):
+`docker build -f linux/docker/Dockerfile --target console -t smileinspector-console:local .` after its Linux build):
 
 ```bash
-docker build --build-arg BASE_IMAGE=smileinspector:local -t cloud-smileinspector si-lambda
+docker build --build-arg BASE_IMAGE=smileinspector-console:local -t cloud-smileinspector-console si-lambda
+# or, from --target full:
+docker build --build-arg BASE_IMAGE=smileinspector:local \
+  --build-arg SI_BINARY=/app/bin/SmileInspector -t cloud-smileinspector si-lambda
 ```
 
 Tests of the wrapper: `cd si-lambda && pip install boto3 pytest && pytest tests -q`.
