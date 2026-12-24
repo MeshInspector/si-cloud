@@ -9,7 +9,6 @@ logger = logging.getLogger(__name__)
 
 COMPLETED = "Completed"
 FAILED = "Failed"
-ROLES = ("upper", "lower")
 
 
 def run_job(event):
@@ -39,9 +38,8 @@ def run_job(event):
 def prepare_model(event, work: Path):
     if not event.get("case_id"):
         raise ValueError("The job has no case")
-    scans = scans_in_case(event.get("input_files") or [])
     stop_after = event.get("stop_after") or si.STOP_AFTER
-    task_path = si.write_task(work, event["case_id"], scans, event.get("metadata"), stop_after, event.get("steps"))
+    task_path = si.write_task(work, event["case_id"], event.get("metadata"), stop_after, event.get("steps"))
     report_path = work / si.OUTPUT_JSON
 
     try:
@@ -60,18 +58,3 @@ def prepare_model(event, work: Path):
 def keep_report(event, report_path: Path):
     urls = workflow_api.reserve_output_urls(event["output_presigned_urls_url"], [report_path.name])
     workflow_api.upload(urls[report_path.name], report_path)
-
-
-def scans_in_case(input_files):
-    # by role, not by file name: two jaw scans look alike
-    scans = {}
-    for entry in input_files:
-        role = (entry.get("role") or "").lower()
-        if role not in ROLES or role in scans:
-            raise ValueError(f"Every input needs a distinct role of {', '.join(ROLES)}, got '{entry.get('role')}'")
-        if not entry.get("path"):
-            raise ValueError(f"The {role} scan has no path in the case")
-        scans[role] = entry["path"]
-    if not scans:
-        raise ValueError("The job has no scans")
-    return scans
