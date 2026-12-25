@@ -5,19 +5,16 @@ import pytest
 
 from app import config, job, si, workflow_api
 
-SCANS = {"upper": "model-preparation/j1/input/upper.stl", "lower": "model-preparation/j1/input/lower.stl"}
-
-
-def test_task_opens_the_case_with_its_scans_and_no_charge_or_token(tmp_path):
+def test_task_opens_the_case_by_its_id_with_no_scans_charge_or_token(tmp_path):
     metadata = {"caseName": "demo", "config": {"technical": {"GlobalOcclusalDirection": [0, 1, 0]}}}
 
-    task = json.loads(si.write_task(tmp_path, "3066327914", SCANS, metadata).read_text())
+    task = json.loads(si.write_task(tmp_path, "3066327914", metadata).read_text())
 
     assert task["scenario"] == "fast-forward"
     assert task["stop_after"] == "MatchTeeth"
     assert task["upload_result"] is True
     assert task["case_id"] == "3066327914"
-    assert task["scan_upper"] == SCANS["upper"] and task["scan_lower"] == SCANS["lower"]
+    assert not [key for key in task if key.startswith("scan_")]
     assert task["charge_export"] is False
     assert task["output_status"] == "output.json"
     assert task["metadata"] == metadata
@@ -36,7 +33,7 @@ def test_task_opens_the_case_with_its_scans_and_no_charge_or_token(tmp_path):
 )
 def test_metadata_cannot_redirect_the_token(tmp_path, metadata):
     with pytest.raises(ValueError):
-        si.write_task(tmp_path, "1", SCANS, metadata)
+        si.write_task(tmp_path, "1", metadata)
 
 
 def test_application_runs_under_xvfb_with_a_hidden_window(monkeypatch):
@@ -75,10 +72,7 @@ EVENT = {
     "callback_url": "cb",
     "output_presigned_urls_url": "out",
     "service_token": "tok",
-    "input_files": [
-        {"role": "upper", "download_url": "https://s3/upper.stl?sig", "path": SCANS["upper"]},
-        {"role": "lower", "download_url": "https://s3/lower.stl?sig", "path": SCANS["lower"]},
-    ],
+    "input_files": [],
     "metadata": {"caseName": "demo"},
 }
 
@@ -178,20 +172,12 @@ def test_failed_upload_of_the_report_keeps_the_error_of_the_run(monkeypatch, tmp
     assert calls["done"] == ("Failed", {"type": "SIError", "message": "no teeth"})
 
 
-@pytest.mark.parametrize(
-    "change",
-    [
-        {"case_id": None},
-        {"input_files": [{"download_url": "https://s3/a.stl", "path": "a.stl"}]},
-        {"input_files": [{"role": "upper", "download_url": "https://s3/a.stl"}]},
-    ],
-)
-def test_job_without_a_case_or_its_scans_fails_with_a_callback(monkeypatch, tmp_path, change):
+def test_job_without_a_case_fails_with_a_callback(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "WORK_DIR", tmp_path)
     reported = {}
     monkeypatch.setattr(workflow_api, "complete", lambda url, status, error=None: reported.update(s=status, e=error))
 
-    job.run_job({**EVENT, **change})
+    job.run_job({**EVENT, "case_id": None})
 
     assert reported["s"] == "Failed"
     assert reported["e"]["type"] == "ValueError"

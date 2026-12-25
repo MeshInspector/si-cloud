@@ -46,7 +46,7 @@ def config_keys(value, prefix=""):
     return [key for name, inner in value.items() for key in config_keys(inner, f"{prefix}.{name}" if prefix else name)]
 
 
-def write_task(work: Path, case_id, scans, metadata, stop_after=STOP_AFTER, steps=None):
+def write_task(work: Path, case_id, metadata, stop_after=STOP_AFTER, steps=None):
     metadata = metadata or {}
     if not isinstance(metadata, dict):
         raise ValueError("metadata must be an object")
@@ -66,7 +66,6 @@ def write_task(work: Path, case_id, scans, metadata, stop_after=STOP_AFTER, step
         "scenario": SCENARIO,
         "stop_after": stop_after,
         "case_id": case_id,
-        **{f"scan_{role}": path for role, path in scans.items()},
         "upload_result": True,
         "charge_export": False,
         "output_status": OUTPUT_JSON,

@@ -18,8 +18,8 @@ client ──POST /v1/model-preparation──▶ workflow-jobs-service ──inv
 
 ## The job
 
-workflow-jobs-service creates a `MODEL_PREPARATION` job on two scans of a case, one `upper` and one `lower`,
-and invokes the function with:
+workflow-jobs-service creates a `MODEL_PREPARATION` job on a case, with no files of its own, and invokes the
+function with:
 
 ```json
 {
@@ -28,10 +28,7 @@ and invokes the function with:
   "job_type": "model-preparation",
   "callback_url": "https://api.<env>.meshlib.io/v1/model-preparation/<job_uid>/callback",
   "output_presigned_urls_url": "https://api.<env>.meshlib.io/v1/model-preparation/<job_uid>/output/presigned-urls",
-  "input_files": [
-    { "role": "upper", "path": "model-preparation/<job_uid>/input/upper.stl", "download_url": "https://s3/..." },
-    { "role": "lower", "path": "model-preparation/<job_uid>/input/lower.stl", "download_url": "https://s3/..." }
-  ],
+  "input_files": [],
   "service_token": "...",
   "stop_after": "FinalPos",
   "steps": ["Segmentation", "MatchTeeth", "FinalPos"],
@@ -48,8 +45,6 @@ theirs (transport fields in snake_case, case parameters in camelCase):
      "scenario": "fast-forward",
      "stop_after": "MatchTeeth",
      "case_id": "<case_id of the job>",
-     "scan_upper": "model-preparation/<job_uid>/input/upper.stl",
-     "scan_lower": "model-preparation/<job_uid>/input/lower.stl",
      "upload_result": true,
      "charge_export": false,
      "output_status": "output.json",
@@ -57,9 +52,9 @@ theirs (transport fields in snake_case, case parameters in camelCase):
      "metadata": { "caseName": "demo", "config": { "technical.GlobalOcclusalDirection": [0, 1, 0] } }
    }
    ```
-   The scans are the job's inputs, by their paths in the case: SI downloads them itself and does not
-   search the case for them by name, so other files of the case - the inputs of earlier AI jobs among them - are
-   never taken for scans.
+   The task names no scans: SI opens the case by `case_id` as Open Case does. A `NEW` case is made of the jaw
+   scans SI finds in it by their names (`upper`, `lower`, ...); any other is its saved case, continued from the
+   first step with work left, so a later job carries on a case an earlier one stopped.
 2. Run `SI --task /tmp/<run>/task.json --window-mode hide --service-token …` under `xvfb-run`, or the console
    `SmileInspectorConsole --task … --log-level info --service-token …`, with no display - the task names its
    scenario: `fast-forward` up to `stop_after` - the job's, `MatchTeeth` when it names none - the result saved to
