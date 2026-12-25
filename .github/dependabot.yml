@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /si-lambda
+    schedule:
+      interval: weekly
+    groups:
+      pip:
+        patterns:
+          - "*"
+
+  - package-ecosystem: docker
+    directory: /si-lambda
+    schedule:
+      interval: weekly
+    groups:
+      docker:
+        patterns:
+          - "*"
